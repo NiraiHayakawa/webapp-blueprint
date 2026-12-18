@@ -2,7 +2,7 @@ import { type Context, propagation, ROOT_CONTEXT } from "@opentelemetry/api";
 
 /**
  * W3C Trace Context（`traceparent` / `tracestate`）と W3C Baggage
- * （`baggage`）の運搬用の入力形。将来の HTTP/RPC 境界（契約層 ADR 0001 で
+ * （`baggage`）の運搬用の入力形。将来の HTTP/RPC 境界（契約層の ADR で
  * 選ばれる）が受け取った生ヘッダをそのまま渡す想定の、フレームワーク非依存の
  * 形にする（design §9「最小の縦切りは契約層の境界を越えない」と同じ理由で、
  * 特定の HTTP ライブラリの Headers 型には結合しない）。

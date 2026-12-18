@@ -163,22 +163,17 @@ apps/
   web/            フロントエンド（再帰的 features）
   api/            バックエンド（DDD + Clean Architecture）
 packages/         共有パッケージ（exports は "." のみ）
-contract/         契約層のスロット（空。ADR 0001 で中身が決まる）
+contract/         契約層のスロット（空。プロジェクト開始時の ADR で中身が決まる）
 e2e/              playwright-bdd の .feature と step 定義
 tools/
   architecture/   ts-morph architecture checker
-  ramune/          検証付きタスクグラフ実行機構（既定で組み込み。§7「ramune を既定で組み込む理由」）
-    graph/          DAG モデル・不変条件検査・差分操作の適用
-    mcp-server/     ramune_read_graph 等の MCP ツール実装
-    hooks/          Planner/Worker の権限を機械強制する PreToolUse hook
-    viewer/         .ramune/graph.json を読み取り専用で表示するビューア
 tests/policy/     policy-as-test
 scripts/          agent 資産同期
 docs/
 infra/
 ```
 
-`tools/ramune/` は `tools/architecture/` と同じ階層に置く。`apps/`（削除して始めてよい最小の縦切り）ではなく `tools/`（ハーネス。§9 の「最小の縦切り」とは性質が違い、削除されては困る）に置く理由は §7「ramune を既定で組み込む理由」参照。
+`ramune` 本体は外部 CLI（`NiraiHayakawa/ramune` / ADR 0003）として切り出し済みであり、テンプレートには設定ファイル（`ramune.config.json` / `.mcp.json` / hooks / `.claude/agents/{planner,worker,integrator}.md`）のみを置く。
 
 monorepo の配当は「契約と実装の原子的変更」と「単一のタスク語彙」であり、それを毀損する方向を規約で塞ぐ:
 
@@ -307,7 +302,7 @@ step 定義が共有できない具体的な内実は、引数の受け取り方
 
 ### 外部境界の扱い
 
-契約層の選択（ADR 0001）によって、外部境界の偽装方法が変わる。原則層には「外部境界は注入された境界の後ろに置く」までしか書かず、以下はレシピ層で分岐させる。
+契約層の選択（契約層 ADR）によって、外部境界の偽装方法が変わる。原則層には「外部境界は注入された境界の後ろに置く」までしか書かず、以下はレシピ層で分岐させる。
 
 | 契約層                | 外部境界                                                                                                                |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -547,7 +542,7 @@ docs/
   plan/{Component}/{YYYYMMDD}_{topic}.md   実装単位の計画と受入証跡
 ```
 
-ADR は `NNNN` 連番で命名する。日付ベースより安定した相互参照 ID を作れるため（`ADR 0009 決定 2` のような参照が壊れない）。廃止された ADR は削除せず、状態欄を「廃止（→ NNNN で上書き）」に変えて残す。
+ADR は `NNNN` 連番で命名する。日付ベースより安定した相互参照 ID を作れるため（`ADR 0002` のような参照が壊れない）。廃止された ADR は削除せず、状態欄を「廃止（→ NNNN で上書き）」に変えて残す。
 
 ### docs の言語
 
@@ -569,7 +564,7 @@ Gherkin は Scenario 名と step の**文**を日本語で書き、キーワー�
 
 ### 契約層のレシピ
 
-テンプレート本体は契約層を空スロットにし、プロジェクト開始時に ADR 0001 として選択する。
+テンプレート本体は契約層を空スロットにし、プロジェクト開始時に索引表の次の番号の ADR として選択する。
 
 | レシピ                        | 内容                                                                                                                                                                   | 向き                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -681,19 +676,15 @@ MCP を有効にすると `search_docs` / `get_page` / `list_pages` / `get_navig
 
 2 が要点である。ADR 0019 の「ADR を変更する PR は対応する規範ファイルの更新を同梱する」はレビュー観点として書かれていたが、PR スコープに限れば機械判定できる。時間ベースの失効（GitHub Copilot の 28 日など）は採らない — 使われていないことと古いことは別であり、リポジトリの正本には時間より変更イベントの方が適した信号である。
 
-**実行中の目的保持（goal drift）は ramune（後述「ramune を既定で組み込む理由」）が担う。** 当初の設計では「タスクグラフのような実行機構側の設計課題であり、記憶レイヤーでは解けない」として対象外に置いていたが、ramune を既定のハーネスとして統合したことでこの前提が変わった。長時間タスクで目的を見失う問題は、会話履歴ではなく `.ramune/graph.json` という外在化された構造化状態を Planner が読み返すことで緩和される（docs/adr/0001-ramune-architecture.md「理由と捨てた代替案」）。テンプレートが `docs/plan/` に書く受入条件と、ramune がグラフとして持つタスク分解は別レイヤーの話であり、前者を後者に置き換えるものではない。
+**実行中の目的保持（goal drift）は外部 CLI の ramune（後述「ramune の配線と外部切り出し」）が担う。** 長時間タスクで目的を見失う問題は、会話履歴ではなく `.ramune/graph.json` という外在化された構造化状態を Planner が読み返すことで緩和される。テンプレートが `docs/plan/` に書く受入条件と、ramune がグラフとして持つタスク分解は別レイヤーの話であり、前者を後者に置き換えるものではない。
 
-### ramune を既定で組み込む理由
+### ramune の配線と外部切り出し（ADR 0003）
 
-ramune（検証付きタスクグラフ実行機構。docs/adr/0001-ramune-architecture.md・docs/recipes/tools/ramune.md）は `tools/ramune/` 配下に**既定で組み込む**。プロジェクト開始後に選ぶ空スロット（`contract/` のような）ではなく、blume MCP・codegraph MCP と並ぶ「テンプレートが最初から持つ AI ネイティブなハーネス」の一部という位置づけである。
-
-1. **ramune は AI ハーネスそのものであり、テンプレートの主題と一致する。** テンプレートが運ぶのは「規約をどこに置き・何で強制し・何をレビューに残すかを決める手続き」（目的節）であり、ramune が機械強制する Planner/Worker の権限分離（プロンプト上の取り決めではなく PreToolUse hook で強制する）はこの主題そのものである。§9「最小の縦切り」のようなドメインコードとは性質が異なり、削除して始めてよい対象に含めない
-2. **blume MCP・codegraph MCP と同じカテゴリである。** どちらも「エージェントが実行時に引ける規範/コード理解のハーネス」であり、ramune はそれに「タスク実行の構造」を足すハーネスである。カテゴリが同じものを別リポジトリに分けておく理由がない
-3. **repo を分けるとゲートが 2 セットになり drift する。** ramune 単体のリポジトリと webapp-blueprint のリポジトリで別々に `mise run check` 相当のゲートを持つと、`docs/principles/` の原則（fail-fast・機械強制・依存 pin 等）を 2 箇所で独立に維持することになり、一方だけ更新されて他方が古びる事故を構造的に防げない。1 つの repo に統合すれば `mise run check` 一本で両方が揃って緑になることを機械的に保証できる
+ramune（検証付きタスクグラフ実行機構。docs/recipes/tools/ramune.md）は、元々 `tools/ramune/` 配下に同梱していたが、テンプレートの肥大化と統合検証コマンドの汎用化のために独立リポジトリ `NiraiHayakawa/ramune`（単一自己完結型 CLI `@niraihayakawa/ramune`）へ切り出した。テンプレート側には `ramune init --verify "mise run check" --port 8642` が生成する配線（`ramune.config.json`・`.mcp.json`・hooks・`.claude/agents/`）のみを残している。
 
 ### ramune モード — 権限強制を既定で全操作に効かせない理由
 
-ramune の PreToolUse hook（`tools/ramune/hooks`）は、Planner/Worker の役割に応じて `Bash`/`Edit`/`Write` 等を fail-closed で拒否する。これを無条件で既定有効にすると、本テンプレートを clone しただけで ramune を使う意思のない利用者の Orchestrator（メインエージェント）が最初から何も編集できなくなり、通常の作業が成立しない。そのため hook は `.ramune/graph.json` の `session.active`（`tools/ramune/hooks/src/mode.ts`）を見て、`true` のときだけ role ベースの拒否を行い、ファイルが無い・`false` なら判定を下さず（exit 0・無出力）Claude Code の通常の権限フローに委ねる。グラフファイルが壊れている・形を満たさない場合は「非稼働」に丸めず判定不能として拒否する（fail-fast の対象を「ロール判定不能」だけでなく「モード判定不能」にも対称的に広げる）。`session.active` は Orchestrator 専用の MCP ツール `ramune_start`/`ramune_end` だけが切り替えられる。判定条件を当初は環境変数 `RAMUNE_MODE` にしていたが、hook が実行中の環境変数の書き換えを観測できないこと・ramune 自身の「状態の外在化」原則（ADR 0001）と矛盾することの2点で破綻したため、グラフに外在化する現行方式に置き換えた（経緯は ADR 0003）。判定条件の詳細・拒否理由文言・権限表は docs/recipes/tools/ramune.md と docs/adr/0001・0002・0003 を参照。
+`ramune hook <client>` の PreToolUse hook は、Orchestrator / Planner / Worker / Integrator の役割に応じて `Edit` / `Write` や MCP ツールを fail-closed で拒否する。これを無条件で既定有効にすると、本テンプレートを clone しただけで ramune を使う意思のない利用者の Orchestrator（メインエージェント）が最初から何も編集できなくなり、通常の作業が成立しない。そのため hook は `.ramune/graph.json` の `session.state` を見て、`"active"` のときだけ role ベースの拒否を行い、ファイルが無い・`"inactive"` なら判定を下さず（exit 0・無出力）通常の権限フローに委ねる。グラフファイルが壊れている・形を満たさない場合は「非稼働」に丸めず判定不能として拒否する。詳細は docs/recipes/tools/ramune.md と ADR 0003 を参照。
 
 ### skill
 
@@ -792,17 +783,16 @@ blume.config.ts
 .env.example                    op:// 参照のみ
 .gitignore
 tools/architecture/             ts-morph checker + fixture テスト
-tools/ramune/                    ramune（既定で組み込むタスクグラフ実行機構。§7「ramune を既定で組み込む理由」）
-  graph/ mcp-server/ hooks/ viewer/
 tests/policy/                   policy-as-test（CI 構造 / 依存 pin / レビュー契約 / secret 参照 / Gherkin drift）
 e2e/                            playwright-bdd の .feature と step 定義
 scripts/                        agent 資産同期スクリプト
 .github/workflows/              ci.yml / PR レビュー 2 本 / 依存更新設定
 .claude/skills/                 skill 正本
 .agents/skills/                 生成物（drift 検査対象）
-.claude/agents/planner.md, worker.md   ramune の Planner/Worker サブエージェント定義（frontmatter name が agent_type の判定鍵）
-.claude/settings.json           ramune の PreToolUse hook 配線（.ramune/graph.json の session.active が無ければ判定を下さない）
-docs/                           上記 6 節の構成 + docs/adr/0001・0002・0003（ramune）+ docs/recipes/tools/ramune.md
+.claude/agents/planner.md, worker.md, integrator.md   外部 CLI ramune init が生成するエージェント定義
+.claude/settings.json           ramune hook claude 配線
+ramune.config.json              ramune の統合検証コマンド設定
+docs/                           上記 6 節の構成 + docs/adr/0001・0002・0003 + docs/recipes/tools/ramune.md
 infra/                          Terraform 骨格 + operators.tf のプレースホルダ
 ```
 

@@ -27,7 +27,7 @@ import vitestPreset from "ultracite/oxlint/vitest";
 export default defineConfig({
   extends: [core, vitestPreset],
 
-  // anti-slop（ADR 0009 / docs/recipes/tools/typescript.md「anti-slop — 個別の
+  // anti-slop（ADR 0002 / docs/recipes/tools/typescript.md「anti-slop — 個別の
   // 丁寧な記録」）。vendor したプラグインの相対 specifier は、extends した設定側
   // に書くと oxlint が拒否する（2026-08-18 実測: "Relative JS plugin specifiers
   // are not supported in configs provided via `extends`"）。ルート設定に置く。
@@ -58,11 +58,9 @@ export default defineConfig({
   // typescript/prefer-readonly-parameter-types・import/max-dependencies 等）は
   // 二重管理を避けるためここには書かない（原則8「検査ロジックの二重管理を禁止」）。
   rules: {
-    // anti-slop の 15 ルールは全て "error"（ADR 0009）。preset の再設定ではなく
+    // anti-slop の 15 ルールは全て "error"（ADR 0002）。preset の再設定ではなく
     // 新規追加なので、ルールごとではなく 1 つの決定としてまとめる。ここから 1 つ
-    // でも外すときは ADR 0009 を上書きする ADR を書くこと。
-    // 例外は tools/ramune/hooks/src/role.ts の 2 行のみ（ADR 0004 との衝突。
-    // 理由は当該行のコメント）。ここで overrides にせず行単位に留めている。
+    // でも外すときは ADR 0002 を上書きする ADR を書くこと。
     "anti-slop/no-chained-type-assertions": "error",
     "anti-slop/no-conditional-empty-object-spread": "error",
     "anti-slop/no-known-value-widening": "error",
@@ -162,40 +160,11 @@ export default defineConfig({
       },
     },
     {
-      // Node 専用の CLI / テスト / tooling コード（tests/policy, tools/,
+      // Node 専用の CLI / テスト / tooling コード（tests/policy, tools/architecture,
       // scripts/, e2e/ の *.mjs・*.ts）。ブラウザに届くアプリケーションコード
       // (apps/web) でも長時間稼働の Node サーバ (apps/api) でもない、
       // 一回実行で終わる CLI・テストプロセス。
-      //
-      // tools/ramune/graph/test・tools/ramune/mcp-server/test・tools/ramune/hooks
-      // を追加した理由（2026-08-09、ramune 統合時に判断）: いずれも
-      // tests/policy・e2e と同じ「一回実行で終わる」カテゴリに該当する
-      // （graph/test は .feature ファイル解決に `node:url`、mcp-server/test は
-      // 一時ディレクトリの setup/teardown に `node:fs`/`node:os`/`node:path` の
-      // 同期 API を使う）。tools/ramune/hooks（src/test 双方）は Claude Code の
-      // PreToolUse hook 本体であり、ツール呼び出しごとに毎回新しいプロセスとして
-      // 起動されては即座に終了する（サーバのようにプロセスを維持し続けて複数の
-      // 呼び出しを裁くことはしない）。したがって「イベントループを塞ぐ同期 I/O
-      // を避ける」という長時間稼働サーバ向けの理由（apps/api）が当てはまらず、
-      // `.ramune/graph.json` を毎回同期的に読む（mode.ts）ことも問題にならない。
-      // tools/ramune/git を追加した理由(2026-08-24、並列実行 WP6): node:child_process
-      // が必須。src は同期 I/O を使わず async、test は同期 API(一回実行カテゴリ)。
-      // 一方 tools/ramune/mcp-server/src（stdio サーバ本体）は対象に含めない —
-      // apps/api と同じ「長時間稼働の Node サーバ」であり、1プロセスが複数の
-      // MCP リクエストを継続して処理し続けるため、rule は有効のまま行単位で
-      // 抑制する（main.ts / store.ts 参照）。tools/ramune/viewer はブラウザ配信
-      // コードであり対象外（vite.config.ts の node: import のみ、ファイル自身に
-      // 理由付きの行単位抑制がある）。
-      files: [
-        "tests/policy/**",
-        "tools/architecture/**",
-        "tools/ramune/graph/test/**",
-        "tools/ramune/mcp-server/test/**",
-        "tools/ramune/hooks/**",
-        "tools/ramune/git/**",
-        "scripts/**",
-        "e2e/**",
-      ],
+      files: ["tests/policy/**", "tools/architecture/**", "scripts/**", "e2e/**"],
       rules: {
         // node: 組み込みモジュールの import はこれらのコードの目的そのもの。
         "import/no-nodejs-modules": "off",

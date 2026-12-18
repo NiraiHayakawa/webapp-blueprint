@@ -6,15 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "mise",
-            "args": [
-              "-C",
-              "${CLAUDE_PROJECT_DIR}",
-              "exec",
-              "--",
-              "node",
-              "${CLAUDE_PROJECT_DIR}/tools/ramune/hooks/src/adapters/claude/cli.ts"
-            ]
+            "command": "ramune hook claude"
           }
         ]
       }

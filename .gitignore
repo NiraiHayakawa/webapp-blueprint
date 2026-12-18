@@ -42,11 +42,8 @@ blob-report/
 # `--save-baseline` を使わない限り毎回上書きされる生成物のためコミットしない。
 codopsy-report.json
 
-# ramune（docs/adr/0001-ramune-architecture.md）のグラフ状態。session.active
-# （ADR 0003「ramune モードの状態機構」）を ramune_start/ramune_end が都度書き換える
-# ローカルの実行時状態であり、コミットすると他の開発者が pull した瞬間に
-# 意図せず ramune モードへ切り替わる（tools/ramune/hooks/src/mode.ts が
-# session.active を fail-closed 判定の根拠にするため）。tools/ramune/viewer/
-# vite.config.ts のコメントも同じ前提（「実行時生成物であり .gitignore 済み」）
-# で書かれている。
+# 外部 ramune CLI が管理するローカルの実行時グラフ状態。session.state を
+# ramune_start/ramune_end が都度書き換えるため、コミットすると他の開発者が
+# pull した瞬間に意図せず ramune モードへ切り替わる（PreToolUse hook が
+# session.state を fail-closed 判定の根拠にするため）。
 .ramune/

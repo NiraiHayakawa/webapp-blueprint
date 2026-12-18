@@ -77,24 +77,23 @@ trivy = "0.72.0"
 codeql = "2.26.2"
 
 # ---------------------------------------------------------------------------
-# 依存インストール（ADR 0004「ハーネスの起動経路は自分の前提を自分で満たす」）
+# 依存インストール
 # ---------------------------------------------------------------------------
 
 [tasks.install]
 description = """
-node_modules を lockfile どおりに揃える。ハーネス（MCP サーバ）の起動 task が
+node_modules を lockfile どおりに揃える。`mise` 経由の stdio MCP 起動 task が
 depends でこれを呼ぶため、依存が無い worktree でも起動経路が自力で成立する
-（tests/policy/harness-bootstrap/ が「MCP を起動する task は install に
+（tests/policy/harness-bootstrap/ が「mise 経由の MCP 起動 task は install に
 depends する」を機械強制している）。
 
 `--frozen-lockfile` を付けるのは fail-fast のため。lockfile と manifest が
 食い違っている状態を install が黙って解消してしまうと、原則10（依存の完全固定）が
 起動経路の副作用で崩れる。食い違いはここで明確に失敗させる。
 
-出力を stderr に落としている理由（1>&2）: この task は stdio で JSON-RPC を
-流す MCP サーバ起動 task（mcp:ramune:serve）の depends に置かれる。pnpm install は
-進捗（"Scope: ..." / "Done in ..."）を stdout に書くため（2026-08-10 実測）、
-そのまま流すと MCP のハンドシェイクを壊す。診断情報は stderr に出す。
+出力を stderr に落としている理由（1>&2）: stdio で JSON-RPC を流す MCP サーバ
+起動 task の depends に置かれる場合、pnpm install の進捗（"Scope: ..." / "Done in ..."）が
+stdout に出ると MCP のハンドシェイクを壊すため診断情報を stderr に出す。
 """
 run = "pnpm install --frozen-lockfile 1>&2"
 
@@ -428,59 +427,24 @@ description = "pre-commit 専用。ステージ済み diff の空白エラー検
 run = "git diff --cached --check"
 
 # ---------------------------------------------------------------------------
-# ramune 自身の実行（MCP サーバー / viewer。docs/adr/0001-ramune-architecture.md）
+# 外部 ramune CLI の呼び出し（docs/adr/0003-extract-ramune-to-standalone-cli.md）
 # ---------------------------------------------------------------------------
 
 [tasks."mcp:ramune:serve"]
 description = """
-ramune の MCP サーバー（tools/ramune/mcp-server）を Streamable HTTP（stateless）で
-起動する。ADR 0013「単一共有 HTTP サーバ」。.mcp.json の "ramune" エントリは
-type: "http" でこのサーバーに接続し、複数セッション・複数 worktree が同一の
-writer を共有する。stdio 起動（旧 mcp:ramune task）は廃止した。
-
-port はここで固定する（8642）。main.ts は --port を必須引数としており、
-既定値へのフォールバックは存在しない（fail-fast）。既に別のサーバーが同じ
-ポートで listen している場合、2 個目の起動は PortBindFailedError で即死する
-（port bind を二重起動の排他ロックとして使う）。graph 配置パスの所有検査も
-起動時に行われる。
-
-`node .../main.ts` をリポジトリルートから直接起動する理由は旧 mcp:ramune task と
-同じ（GraphStore / 所有検査が process.cwd() 基準で canonical ルートを決めるため。
-pnpm --filter 経由は cwd を変えるため使わない）。
-
-depends に install を置く理由（ADR 0004）: サーバー不在のセッションでは lathe
-ツールが現れず接続失敗が明確なエラーになるべきであり、serve の起動経路が自分の
-前提を自分で満たすことで silent な失敗を消す。サーバー不在時の自動 spawn
-フォールバックは存在しない。
+外部 CLI の ramune MCP サーバーを Streamable HTTP（stateless）で起動する。
+.mcp.json の "ramune" エントリは type: "http" でこのサーバーに接続し、複数セッション・
+複数 worktree が同一の writer を共有する。port は ramune init 設定どおり 8642 で固定する。
 """
-depends = ["install"]
-run = "node tools/ramune/mcp-server/src/main.ts --port 8642"
+run = "ramune serve --port 8642"
 
 [tasks."ramune:status"]
-description = """
-ramune モードの稼働状況（.ramune/graph.json の有無・稼働/非稼働・goal・ノード数）を
-表示する読み取り専用コマンド（ADR 0003「ramune モードの状態機構」）。書き込みは
-一切行わない。mcp:ramune:serve task と同じ理由でリポジトリルートから直接 node を呼ぶ
-（process.cwd() 基準で .ramune/graph.json を解決するため）。
-"""
-depends = ["install"]
-run = "node tools/ramune/mcp-server/src/status.ts"
+description = "ramune モードの稼働状況（.ramune/graph.json の有無・稼働/非稼働・goal・ノード数）を表示する"
+run = "ramune status"
 
-[tasks."viewer:dev"]
-description = """
-tools/ramune/viewer の開発サーバーを起動する（.ramune/graph.json を読み取り
-専用で表示。書き込みは一切行わない）。`/graph.json` はリポジトリ直下の
-.ramune/graph.json を tools/ramune/viewer/vite.config.ts のミドルウェア
-（configureServer）が都度中継して返す。.ramune/graph.json がまだ無い場合は
-404 になり、viewer 側は「グラフがまだありません」という状態を表示する。
-
-`pnpm --filter` で tools/ramune/viewer を cwd にして起動する。mcp:ramune:serve task
-と違い process.cwd() 基準の読み書きを行わないため（vite.config.ts の
-ミドルウェアは import.meta.dirname 基準でリポジトリ直下を解決する）、cwd を
-変えても問題ない。
-"""
-depends = ["install"]
-run = "pnpm --filter @webapp-blueprint/ramune-viewer run dev"
+[tasks."ramune:viewer"]
+description = "外部 CLI の ramune viewer（.ramune/graph.json の読み取り専用ビューア）を起動する"
+run = "ramune viewer --port 4173"
 
 # ---------------------------------------------------------------------------
 # docs（blume。§6 / §7）

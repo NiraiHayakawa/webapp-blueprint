@@ -7,7 +7,7 @@ const RULE_ID = "transport-client-location";
 interface TransportClientLocationOptions {
   /**
    * transport / client 生成ライブラリのモジュール名一覧。
-   * 契約層は ADR 0001 で選ぶ空スロット（design §6）であり、テンプレート本体は
+   * 契約層はプロジェクト開始時の ADR で選ぶ空スロット（design §6）であり、テンプレート本体は
    * どの契約層も選ばないため、既定値は空にする。契約層を選んだ時点で、
    * その契約層のレシピが実際の生成ライブラリ名（例: "@connectrpc/connect"）を
    * ここに渡す。空のままだとこのルールは常に対象ゼロで通過する

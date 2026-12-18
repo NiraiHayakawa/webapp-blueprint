@@ -28,7 +28,7 @@ const fetchGreetingFake = async (name: string): Promise<{ message: string }> => 
 
 /**
  * API 接点（§9「最小の縦切り」）。ハンドラ1つを返すフェイクを持ち、
- * 契約層（ADR 0001）を選んだらこの関数の中身だけが差し替わる。
+ * 契約層を ADR で選んだらこの関数の中身だけが差し替わる。
  */
 function createGreetingApi(): GreetingApi {
   return {

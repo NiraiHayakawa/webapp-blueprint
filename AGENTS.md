@@ -32,7 +32,7 @@
 
 **既定は非稼働**であり、`ramune_start` を呼ばない限り縛られない。`ramune_end` で非稼働に戻せる（グラフ自体は残る）。稼働中に何が誰に許されるか（Orchestrator / Planner / Worker / Integrator の 4 役と claim・統合の流れ）は [ramune のレシピ](docs/recipes/tools/ramune.md)。現在の状態は `mise run ramune:status` で確認できる。
 
-稼働中も**全ロールが `advisor` サブエージェントに相談できる**（[ADR 0008](docs/adr/0008-advisor-by-subagent.md)）。advisor は読み取り専用なので hook の matcher に触れず拒否されない。助言は**仕様判断とゲート検証の代わりにはならない**。
+稼働中も**全ロールが `advisor` サブエージェントに相談できる**（[ADR 0001](docs/adr/0001-advisor-by-subagent.md)）。advisor は読み取り専用なので hook の matcher に触れず拒否されない。助言は**仕様判断とゲート検証の代わりにはならない**。
 
 ## Stack 索引
 
@@ -51,13 +51,15 @@
 
 正本は [mise.toml](mise.toml)。ここには入口だけを置き、手順は書かない。
 
-| コマンド               | 内容                                                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `mise run install`     | 依存を lockfile どおりに揃える。MCP サーバの起動タスクが `depends` で自力で呼ぶ（[ADR 0004](docs/adr/0004-harness-bootstrap.md)） |
-| `mise run check`       | 全ゲートの入口（lint / fmt / typecheck / test / knip / similarity / secrets / architecture / policy / agents / docs）             |
-| `mise run test:e2e`    | playwright-bdd による E2E。`check` には含まない（main マージ時のみ実行）                                                          |
-| `mise run docs:dev`    | blume の開発サーバ起動（ローカル専用。デプロイしない）                                                                            |
-| `mise run sync:agents` | `.claude/skills/` を正本として `.agents/skills/` へ複製する                                                                       |
+| コマンド                 | 内容                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `mise run install`       | 依存を lockfile どおりに揃える。`mise` 経由の stdio MCP 起動タスクが `depends` で自力で呼ぶ                           |
+| `mise run check`         | 全ゲートの入口（lint / fmt / typecheck / test / knip / similarity / secrets / architecture / policy / agents / docs） |
+| `mise run test:e2e`      | playwright-bdd による E2E。`check` には含まない（main マージ時のみ実行）                                              |
+| `mise run docs:dev`      | blume の開発サーバ起動（ローカル専用。デプロイしない）                                                                |
+| `mise run sync:agents`   | `.claude/skills/` を正本として `.agents/skills/` へ複製する                                                           |
+| `mise run ramune:status` | 外部 `ramune` CLI でタスクグラフの稼働状態を表示する                                                                  |
+| `mise run ramune:viewer` | 外部 `ramune` CLI でタスクグラフの読み取り専用ビューアを起動する                                                      |
 
 ## スキル参照
 
@@ -79,4 +81,4 @@
 - 最小縦切り: `apps/web` `apps/api` `e2e/` に実装済み。全ゲートが噛むことを確認したら削除して始めてよい
 - PR 自動レビュー: Claude / Codex workflowは同梱済みだが、bootstrapでproviderを選ぶまで明示的にdisabled
 - ドキュメント MCP: `.mcp.json` に登録済み。clone 直後から `docs/` を検索できる
-- ramune: 並列実行対応の v2（fenced assignment・隔離 worktree + 直列統合・単一共有 HTTP サーバ。ADR 0010〜0013）を実装済みで全ゲート green。`.mcp.json`・`.claude/settings.json`・agents 3 役（planner / worker / integrator）を配線済み。サーバは `mise run mcp:ramune:serve` で起動し、既定は非稼働（上記「ramune モード」参照）
+- ramune: 本体実装を外部 CLI（[ADR 0003](docs/adr/0003-extract-ramune-to-standalone-cli.md)）へ切り出し済み。`ramune.config.json`（`verificationCommand: ["mise", "run", "check"]`）・`.mcp.json`・hooks（`.claude/settings.json` / `.agents/hooks.json` / `.codex/hooks.json`）・agents（planner / worker / integrator）を配線済み。サーバは `mise run mcp:ramune:serve` で起動し、既定は非稼働（上記「ramune モード」参照）
