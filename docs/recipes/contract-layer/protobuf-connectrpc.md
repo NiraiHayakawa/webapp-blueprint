@@ -2,7 +2,7 @@
 
 原則: [`docs/principles/contract-is-ssot.md`](../../principles/contract-is-ssot.md)（契約が単一の真実源）
 
-このレシピは**手順と設定の雛形までを持ち、動く最小 API は持たない**。動く例を同梱すると、`contract/` が事実上このレシピに固定され、`docs/adr/README.md` が案内する「ADR 0001 で選ぶ空スロット」の意味が失われるためである。実際に採用するプロジェクトは、`docs/adr/0001-contract-layer.md` にこのレシピを選んだ理由を書いてから中身を作る。
+このレシピは**手順と設定の雛形までを持ち、動く最小 API は持たない**。動く例を同梱すると、`contract/` が事実上このレシピに固定され、`docs/adr/README.md` が案内する「契約層の ADR で選ぶ空スロット」の意味が失われるためである。実際に採用するプロジェクトは、`docs/adr/` の次の番号（`NNNN-contract-layer.md`）にこのレシピを選んだ理由を書いてから中身を作る。
 
 ## 向いているとき
 

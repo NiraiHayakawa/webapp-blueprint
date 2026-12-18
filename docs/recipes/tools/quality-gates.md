@@ -48,7 +48,7 @@ mise の `ubi:` バックエンドでインストールできることを実測�
 
 ### `.codopsyrc.json` の内容と除外理由
 
-**`/tools/oxlint/anti-slop/`（2026-08-18 追加）**: vendor した他所のコード（ADR 0009）。本テンプレートの複雑度予算で縛る対象ではない。除外しないと `unsafeDirectValue`（循環的複雑度 38）で `--fail-on-warning` が落ちる。oxlint 側でも同じディレクトリを `ignorePatterns` で外しており、**「vendor したものは自分の規約で測らない」という同じ判断を 2 つのツールに適用している**。
+**`/tools/oxlint/anti-slop/`（2026-08-18 追加）**: vendor した他所のコード（ADR 0002）。本テンプレートの複雑度予算で縛る対象ではない。除外しないと `unsafeDirectValue`（循環的複雑度 38）で `--fail-on-warning` が落ちる。oxlint 側でも同じディレクトリを `ignorePatterns` で外しており、**「vendor したものは自分の規約で測らない」という同じ判断を 2 つのツールに適用している**。
 
 ```json
 {

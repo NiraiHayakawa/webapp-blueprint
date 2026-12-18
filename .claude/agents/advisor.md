@@ -5,7 +5,7 @@ description: >-
   助言させる読み取り専用のロール。呼び出し側から渡された問いと文脈を読み、
   立場を取った答えを返す。コードは書かず、グラフにも触らない。
   Claude Code のネイティブ advisor tool が gateway 認証では使えないため、
-  その役割をサブエージェントで担う（ADR 0008）。
+  その役割をサブエージェントで担う（ADR 0001）。
 tools: Read, Grep, Glob
 model: fable
 ---

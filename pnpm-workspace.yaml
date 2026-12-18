@@ -6,10 +6,6 @@ packages:
   - packages/*
   - e2e
   - tools/*
-  # tools/* は tools/ 直下の1階層しか拾わない（tools/architecture 用）。
-  # tools/ramune/{graph,mcp-server,hooks,viewer} は tools/ramune/ の子として
-  # さらに1階層深いため、別途明示する。
-  - tools/ramune/*
 
 allowBuilds:
   "@scarf/scarf": true
@@ -44,27 +40,10 @@ catalog:
   # typescript(no-unsafe-*) が発生し、追加後に解消した）。
   "@types/node": 26.2.0
 
-  # MCP サーバー（tools/ramune/mcp-server。ramune を webapp-blueprint に統合する
-  # 移設で新規に持ち込んだ依存。WP5 で spec 2026-07-28（MCP v2）へ移行した。
-  # パッケージ分割に伴い @modelcontextprotocol/sdk 1.x から 4 パッケージ構成へ。
-  # 公開日の確認（`npm view <pkg> time`。2026-08-24 実施。docs/principles/
-  # pin-dependencies.md の 7 日待機を満たす）:
-  # - @modelcontextprotocol/server 2.0.0: 公開 2026-07-27T23:55Z（28 日経過）
-  # - @modelcontextprotocol/client 2.0.0: 同時刻公開（同一リリース列）
-  # - @modelcontextprotocol/node 2.0.0: 同時刻公開（NodeStreamableHTTPServerTransport 用）
-  # - ajv 8.20.0: 公開 2026-04-24（v1 から継続。ramune_apply_ops の入力を
-  #   additionalProperties:false で厳密検証する自前の Ajv インスタンス用）
-  # - zod 4.4.3: 公開 2026-05-04（v1 から継続。graph パッケージが使用）
-  "@modelcontextprotocol/server": 2.0.0
-  "@modelcontextprotocol/client": 2.0.0
-  "@modelcontextprotocol/node": 2.0.0
-  ajv: 8.20.0
-  zod: 4.4.3
-
   # lint / format（§5 選定ツール）
   oxlint: 1.79.0
   oxlint-tsgolint: 7.0.2001
-  # anti-slop（ADR 0009）を載せるための JS プラグイン実行時 API。oxlint と同じ
+  # anti-slop（ADR 0002）を載せるための JS プラグイン実行時 API。oxlint と同じ
   # リリース列で公開されており、バージョンがずれると実行時 API が合わない。
   # oxlint を上げるときは必ず同じ番号に合わせて上げること（dependabot が
   # oxlint だけを上げる PR を出すが、それ単独ではマージできない）。
@@ -82,7 +61,7 @@ catalog:
   #   手元の oxlint は 1.78.0（>=1.76.0 を満たす）で、ultracite 側が古い世代
   #   が知らないルール名を参照することはない。逆向き（ultracite が新しく
   #   oxlint 1.78.0 未収録のルール名を参照する）だと preset 読み込み時に
-  #   loud fail する（ADR 0002 が M0 スパイクで実測した失敗モード）。
+  #   loud fail する。
   ultracite: 7.10.7
 
   # テスト（§4）
@@ -93,13 +72,6 @@ catalog:
   playwright-bdd: 9.2.0
   testcontainers: 12.1.0
   "@testcontainers/postgresql": 12.1.0
-
-  # tools/ramune/viewer の dev/build/preview。新規選定ではなく、vitest 4.1.10 /
-  # blume 1.2.1 の transitive dependency として pnpm-lock.yaml に既に
-  # この version で解決済み（`grep 'vite@' pnpm-lock.yaml` で確認）。
-  # one-version rule の対象を素直に増やすだけで、新たなサプライチェーン面を
-  # 増やさない（移設元 ramune リポジトリでの選定理由をそのまま引き継ぐ）。
-  vite: 8.2.2
 
   # 検出系（§5「検出系ツールの運用方針」）
   knip: 6.32.2

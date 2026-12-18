@@ -48,7 +48,7 @@ design doc §3 は「Nx は generator/plugin まで抱えるため mise と責�
 | ESLint (+ typescript-eslint)                           | プラグインエコシステムが最も広い JS/TS linter                                                                                                                                                                                                                             | oxlint に無いプラグイン(フレームワーク特化の細かいルール等)がどうしても要るとき         | **未採用**。oxlint は `jsPlugins` で ESLint 互換の JS プラグインを取り込めるため(下記 `eslint-plugin-better-tailwindcss` 実例、`docs/recipes/tools/frontend.md`)、ESLint 本体を並走させる理由が薄い        |
 | Biome                                                  | フォーマッタ + linter を単一バイナリで提供。2026 年に入り type-aware linting・GritQL プラグイン対応が追加され、ルール数も拡大が続いている(正確なルール数は変動が速く、二次情報源ごとに数字が揺れるため本カタログでは明記しない。導入時に公式リリースノートで確認すること) | oxfmt の非冪等バグ、または oxlint 側の重大な不具合を踏んだときの退避先                  | **未採用(明示的な退避先として記録)**。ultracite の Biome provider が既定であることも、oxlint 専任方針とは逆方向のため見送っている                                                                          |
 | **preset: ultracite**                                  | oxlint 向けの opt-out 方式(全部厳格 → 必要な箇所だけ緩める)厳格 preset を配布する                                                                                                                                                                                         | oxlint を「全カテゴリ手動 error 化」で運用するのをやめ、preset extends に切り替えるとき | **採用**。詳細は下記「lint 設定は preset を extends する」                                                                                                                                                 |
-| **プラグイン: anti-slop**                              | oxlint 本体に無い 15 ルールを足す自作 JS プラグイン(`jsPlugins` 経由)。`unknown` の伝播・アドホックな `typeof` 絞り込み・理由の無い型アサーション・値契約の無い辞書型など、**型検査を黙らせる書き方**を落とす                                                             | oxlint + ultracite だけでは「型の上では通るが根拠が無い」書き方が残るとき               | **採用**。詳細は下記「anti-slop — 個別の丁寧な記録」(ADR 0009)                                                                                                                                             |
+| **プラグイン: anti-slop**                              | oxlint 本体に無い 15 ルールを足す自作 JS プラグイン(`jsPlugins` 経由)。`unknown` の伝播・アドホックな `typeof` 絞り込み・理由の無い型アサーション・値契約の無い辞書型など、**型検査を黙らせる書き方**を落とす                                                             | oxlint + ultracite だけでは「型の上では通るが根拠が無い」書き方が残るとき               | **採用**。詳細は下記「anti-slop — 個別の丁寧な記録」(ADR 0002)                                                                                                                                             |
 | preset: 各社 config(旧 ESLint 時代の Airbnb config 等) | 特定組織が公開する opinionated な ESLint 設定                                                                                                                                                                                                                             | —                                                                                       | **未採用**。ESLint 前提の配布形式であり oxlint の `extends` 契約(`OxlintConfig[]` を import する TS/JS モジュール)に合わないものが大半                                                                     |
 
 ### lint 設定は preset を extends する
@@ -157,7 +157,7 @@ design doc §5「検出系ツールの運用方針」が原則を書いている
 
 ## anti-slop — 個別の丁寧な記録
 
-[dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) は oxlint の `jsPlugins` に載せる自作プラグイン。**oxlint 本体にも ultracite preset にも存在しないルールを 15 個足す**ため、「既存設定のどこが緩いか」という比較にはならない。採否の判断と捨てた代替案は [ADR 0009](../../adr/0009-vendor-anti-slop-oxlint-rules.md)。
+[dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) は oxlint の `jsPlugins` に載せる自作プラグイン。**oxlint 本体にも ultracite preset にも存在しないルールを 15 個足す**ため、「既存設定のどこが緩いか」という比較にはならない。採否の判断と捨てた代替案は [ADR 0002](../../adr/0002-vendor-anti-slop-oxlint-rules.md)。
 
 ### バージョン選定(原則10: 依存 pin)
 
@@ -185,7 +185,7 @@ vendor 方式で配布されている(README が「固定された npm 依存で
 | `no-reflect-get`                            | 3    | 動的プロパティ読み出し                                |
 | `no-object-parameters`                      | 2    | `object` 型の引数                                     |
 
-150 件はコードの側で直した。残る 2 件（`tools/ramune/hooks/src/role.ts`）は ADR 0004（hook のソースは `node_modules` を要する import を持たない）と衝突するため、**行単位で抑制して理由をコードに書いてある**。`no-runtime-typeof` の `allowInTypeGuards: true` は解にならない — 型述語の中の `typeof` は許されるが、その述語の `unknown` 引数が `no-unknown-parameters` で落ちる（2026-08-18 実測）。**この 2 ルールは組で、スキーマライブラリ無しの境界パースを原理的に禁じている。**
+ramune 統合当時のブートストラップコードで `node_modules` 非依存の境界に置いた 2 件を除き（現在は外部 CLI 側へ切り出し済み）、テンプレート側の 150 件はコードの側で直した。`no-runtime-typeof` の `allowInTypeGuards: true` は解にならない — 型述語の中の `typeof` は許されるが、その述語の `unknown` 引数が `no-unknown-parameters` で落ちる（2026-08-18 実測）。**この 2 ルールは組で、スキーマライブラリ無しの境界パースを原理的に禁じている。**
 
 **素で緑だった 6 ルール**: `no-module-mocking` `no-chained-type-assertions` `no-widen-then-assert` `no-conditional-empty-object-spread` `no-unknown-type-aliases` `no-reflect-apply`。
 

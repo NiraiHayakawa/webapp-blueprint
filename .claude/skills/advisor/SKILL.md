@@ -6,7 +6,7 @@ description: 設計の分岐で迷ったとき・詰まったとき・着手前�
 # advisor — より賢いモデルに相談する
 
 `Agent` ツールで `subagent_type: "advisor"` を起動する。決定ログは
-[ADR 0008](../../../docs/adr/0008-advisor-by-subagent.md)。
+[ADR 0001](../../../docs/adr/0001-advisor-by-subagent.md)。
 
 ## いつ呼ぶか
 
@@ -60,6 +60,4 @@ Agent(
 
 全ロールから呼べます。advisor は `Read` / `Grep` / `Glob` しか使わないため、
 PreToolUse hook の matcher（`Edit` / `Write` と ramune の MCP ツール）に一度も
-触れず、拒否されません。「縛るのは変更であって観測ではない」
-（[ADR 0005](../../../docs/adr/0005-ramune-restricts-mutation-not-observation.md)）と
-同じ理屈です。
+触れず、拒否されません。

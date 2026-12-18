@@ -15,7 +15,7 @@ interface RegisterTaskHandlerObservability {
 }
 
 /**
- * Driving adapter（§9「最小の縦切り」）。契約層（ADR 0001）が未選択のため、
+ * Driving adapter（§9「最小の縦切り」）。契約層の ADR が未選択のため、
  * 特定の HTTP/RPC フレームワークには意図的に繋がない、フレームワーク非依存の
  * ハンドラ関数として実装する。契約層を選んだ時点でここだけが差し替わる。
  *
