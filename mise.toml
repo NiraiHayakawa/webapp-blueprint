@@ -26,10 +26,10 @@ actionlint = "1.7.12"
 # Taskfile.pkl（pkfire）の実行に必要な2本。tag が "pkfire@x.y.z" 形式のため
 # ubi バックエンドではタグ解決に失敗する（実測済み）。github バックエンドは
 # 同じ tag でも解決できたため、そちらを使う。
-"github:mizchi/pkfire" = { version = "0.14.0", exe = "pkf" }
+"github:mizchi/pkfire" = "0.14.0"
 pkl = "0.32.1"
 # 重複検出（§5「検出系ツールの運用方針」）。npm に存在しない Rust バイナリ。
-"github:mizchi/similarity" = { version = "0.5.0", exe = "similarity-ts" }
+"github:mizchi/similarity" = "0.5.0"
 # Terraform 静的解析（infra/。.tflint.hcl 参照）。npm に存在しない Go バイナリ
 # のため、turbo と違い pnpm-workspace.yaml の catalog ではなくここで pin する。
 tflint = "0.64.0"
